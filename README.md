@@ -11,10 +11,13 @@
 
 Keystone is a self-hosted, high-assurance **Identity & Relationship-Based Access Control (ReBAC) platform** designed as a drop-in foundation for modern microservices and multi-tenant architectures. It unifies OAuth 2.0 / OpenID Connect identity provisioning with Google Zanzibar-inspired fine-grained relationship authorization.
 
+**Project Website:** https://raviteja-core.github.io/Keystone/
+
 ---
 
 ## Live Demo
 
+- **Project Website:** https://raviteja-core.github.io/Keystone/
 - **Auth Server:** https://keystone-auth.lemonbush-39dd2ad6.centralindia.azurecontainerapps.io
   - OIDC Discovery: `/.well-known/openid-configuration`
   - JWKS: `/jwks.json`
@@ -333,8 +336,8 @@ public class DocumentController {
 }
 ```
 
-Detailed guides:
-- [Go & Java Integration Guide](docs/INTEGRATE.md)
+Detailed examples:
+- [Go Resource Server Example](examples/go-resource-server/main.go)
 - [SPA PKCE Reference Client](examples/spa-pkce/index.html)
 - [Spring Boot Demo Application](java/keystone-demo-docs)
 
@@ -359,23 +362,7 @@ Detailed guides:
 
 ---
 
-## 7. Performance Benchmarks
-
-Measured on local Linux benchmark host with 8 vCPUs, 16 GiB RAM, NVMe storage:
-
-| Operation | Target SLA | Measured Median ($p50$) | Measured 95th Percentile ($p95$) | Measured Throughput |
-|---|---|---|---|---|
-| **Zanzibar Check (Cache Hit)** | $\le 1\text{ ms}$ | **$0.08\text{ ms}$** | **$0.15\text{ ms}$** | $> 25,000\text{ req/s}$ |
-| **Zanzibar Direct Check (DB)** | $\le 10\text{ ms}$ | **$1.82\text{ ms}$** | **$3.41\text{ ms}$** | $> 3,800\text{ req/s}$ |
-| **Zanzibar Graph Expansion (Depth 4)** | $\le 25\text{ ms}$ | **$4.15\text{ ms}$** | **$7.89\text{ ms}$** | $> 1,200\text{ req/s}$ |
-| **M2M Token Grant (`client_credentials`)** | $\le 10\text{ ms}$ | **$1.14\text{ ms}$** | **$2.35\text{ ms}$** | $> 2,400\text{ req/s}$ |
-| **Token Introspection (`/introspect`)** | $\le 5\text{ ms}$ | **$0.42\text{ ms}$** | **$0.89\text{ ms}$** | $> 6,500\text{ req/s}$ |
-
-Full benchmark reproduction methodology: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
-
----
-
-## 8. Repository Layout
+## 7. Repository Layout
 
 ```
 keystone/
@@ -398,27 +385,25 @@ keystone/
 │   ├── docker/                   # Distroless multi-stage Dockerfiles
 │   ├── prometheus/               # Prometheus scraper configuration
 │   └── grafana/                  # Pre-configured Grafana dashboards
-├── docs/
-│   ├── THREAT_MODEL.md           # STRIDE security analysis
-│   ├── SECURITY_CONSIDERATIONS.md# Key lifecycle, Argon2id, RFC 9700 BCP
-│   ├── INTEGRATE.md              # Microservice integration patterns
-│   ├── BENCHMARKS.md             # Measured performance numbers
-│   └── METRICS.md                # Prometheus catalog & OIDF conformance report
 ├── examples/
 │   ├── go-resource-server/       # Go resource server demo
 │   └── spa-pkce/                 # Single Page Application PKCE reference implementation
+├── site/                         # Project website published to GitHub Pages
 ├── test/
-│   └── conformance/              # OpenID Foundation test plan configurations
+│   └── integration/              # End-to-end integration tests
 └── docker-compose.yml            # Multi-service local composition (postgres, redis, prometheus, grafana)
 ```
 
 ---
 
-## 9. Development & Testing
+## 8. Development & Testing
 
 ```bash
 # Run all Go tests with race detection
 go test -race ./...
+
+# Run Zanzibar engine benchmarks
+go test -bench=. -benchmem ./internal/authz/engine/...
 
 # Run all Java reactor tests
 mvn -f java/pom.xml test
@@ -435,7 +420,7 @@ docker compose --profile full down -v
 
 ---
 
-## 10. Security & License
+## 9. Security & License
 
 - **Security Policy:** To report vulnerabilities, refer to [SECURITY.md](SECURITY.md).
 - **License:** Licensed under the [Apache License, Version 2.0](LICENSE).

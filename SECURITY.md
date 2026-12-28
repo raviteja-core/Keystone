@@ -22,7 +22,7 @@ Please provide:
 
 ## Known Architecture Limitations & Boundary Guarantees
 
-As documented in `docs/SECURITY_CONSIDERATIONS.md`:
+Key boundaries:
 1. **Master Key Custody:** Local runtime uses AES-256-GCM encryption with `KEYSTONE_MASTER_KEY`. In production deployments, cloud KMS/HSM (e.g. AWS KMS, HashiCorp Vault) is strongly recommended.
 2. **Rate Limiting:** P0–P4 uses in-memory token bucket rate limiting per process instance. Distributed rate limiting via Redis is scheduled for Phase 5.
 3. **Zanzibar Writer Serialization:** Single-writer or serializable transactions are required for strict monotonic zookie revisions.

@@ -45,3 +45,8 @@ scratch/
 .claude/
 .agents/
 .keystone/
+
+# Local-only reference and build docs
+KEYSTONE_REFERENCE.md
+docs/
+test/conformance/oidf-conformance.json
