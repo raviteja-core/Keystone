@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keystone — OAuth 2.0, OIDC, and ReBAC in Go</title>
+  <meta name="description" content="Sign users in and decide what they can access. Self-hosted OAuth 2.0 / OIDC authorization server and Zanzibar-style relationship access control engine in Go.">
+  <link rel="stylesheet" href="styles.css?v=2">
+  <script src="app.js?v=2" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="hero-band" id="top">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <a class="brand" href="#top">
+          <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2.5 3.5h19l-4.2 17H6.7L2.5 3.5z" fill="#f2b134"/>
+            <path d="M8.8 9.2h6.4l-1.3 6.2h-3.8L8.8 9.2z" fill="#10221f"/>
+          </svg>
+          <span>Keystone</span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="#how-it-works">How it works</a>
+          <a href="#quick-start">Quick start</a>
+          <a href="#demo">Demo</a>
+          <a class="nav-github" href="https://github.com/raviteja-core/Keystone">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="container hero" aria-labelledby="hero-heading">
+        <div>
+          <h1 id="hero-heading">Sign users in. Decide what they can access.</h1>
+          <p class="hero-copy">
+            Self-hosted OAuth 2.0 and OpenID Connect server paired with a
+            Zanzibar-style relationship access engine in Go, plus Go and Java
+            client libraries.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#quick-start">Get started</a>
+            <a class="btn btn-secondary" href="https://github.com/raviteja-core/Keystone">View on GitHub</a>
+          </div>
+        </div>
+
+        <aside class="checker" id="checker" data-subject="alice" aria-label="Interactive permission check example">
+          <div class="checker-header">
+            <div>
+              <p class="checker-title">Check <code>view</code> on <code>document:smoke1</code></p>
+              <span class="checker-tag">Example · precomputed from a local run</span>
+            </div>
+            <div class="subject-switch" role="group" aria-label="Select subject">
+              <button type="button" class="subject-btn" data-subject="alice" aria-pressed="true">alice</button>
+              <button type="button" class="subject-btn" data-subject="bob" aria-pressed="false">bob</button>
+            </div>
+          </div>
+
+          <div class="graph-wrap">
+            <svg class="graph-svg" viewBox="0 0 460 228" role="img" aria-labelledby="graph-title graph-desc" xmlns="http://www.w3.org/2000/svg">
+              <title id="graph-title">Relationship graph for document:smoke1</title>
+              <desc id="graph-desc">user:alice has the owner relation on document:smoke1, which grants the view permission via owner + viewer. user:bob has no relation on document:smoke1.</desc>
+
+              <defs>
+                <marker id="g-arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0 1L10 5L0 9z" class="arrow-amber"/>
+                </marker>
+                <marker id="g-arrow-bob" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M0 1L10 5L0 9z" class="arrow-bob"/>
+                </marker>
+              </defs>
+
+              <!-- Edges -->
+              <path d="M126 51 C152 51 142 104 166 104" class="g-edge edge-alice" marker-end="url(#g-arrow-amber)"/>
+              <path d="M126 177 C152 177 142 124 166 124" class="g-edge-dashed edge-bob" marker-end="url(#g-arrow-bob)"/>
+              <path d="M308 114 L378 114" class="g-edge edge-view" marker-end="url(#g-arrow-amber)"/>
+
+              <!-- Edge labels -->
+              <rect x="128" y="25" width="46" height="17" rx="2" class="g-label-bg"/>
+              <text x="151" y="37" text-anchor="middle" class="g-label label-alice">owner</text>
+
+              <rect x="119" y="187" width="60" height="17" rx="2" class="g-label-bg"/>
+              <text x="149" y="199" text-anchor="middle" class="g-label label-bob">no tuple</text>
+
+              <rect x="303" y="84" width="84" height="17" rx="2" class="g-label-bg"/>
+              <text x="345" y="96" text-anchor="middle" class="g-label label-view">owner+viewer</text>
+
+              <!-- Nodes -->
+              <g class="node-alice">
+                <rect x="12" y="28" width="114" height="46" rx="4" class="g-node-rect"/>
+                <text x="69" y="55" text-anchor="middle" class="g-node-text">user:alice</text>
+              </g>
+
+              <g class="node-bob">
+                <rect x="12" y="154" width="114" height="46" rx="4" class="g-node-rect"/>
+                <text x="69" y="181" text-anchor="middle" class="g-node-text">user:bob</text>
+              </g>
+
+              <g class="node-doc">
+                <rect x="168" y="91" width="140" height="46" rx="4" class="g-node-rect"/>
+                <text x="238" y="118" text-anchor="middle" class="g-node-text">document:smoke1</text>
+              </g>
+
+              <g class="node-view">
+                <rect x="380" y="91" width="68" height="46" rx="4" class="g-node-rect"/>
+                <text x="414" y="112" text-anchor="middle" class="g-node-text">view</text>
+                <text x="414" y="126" text-anchor="middle" class="g-node-sub">perm</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="checker-result" aria-live="polite">
+            <div class="result-top">
+              <span class="result-verdict" id="result-verdict">Allowed</span>
+              <span class="result-meta" id="result-meta">depth: 2 · db_reads: 3</span>
+            </div>
+            <p class="result-path" id="result-path">user:alice -&gt; owner -&gt; document:smoke1 -&gt; view</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <section class="band-white" aria-labelledby="parts-heading">
+    <div class="container">
+      <h2 class="section-heading" id="parts-heading">Two Go services, separate databases</h2>
+      <p class="section-lead">
+        Authentication and authorization deploy independently so resource servers
+        verify tokens locally and ask the graph engine only for permission checks.
+      </p>
+
+      <div class="two-parts">
+        <div class="part">
+          <div class="part-head">
+            <h3>Auth server</h3>
+            <span class="part-ports">cmd/authserver · :8080 / :9100</span>
+          </div>
+          <ul>
+            <li>OAuth 2.0 and OIDC with <code>authorization_code</code> (mandatory PKCE <code>S256</code>), <code>client_credentials</code>, and single-use rotating <code>refresh_token</code>.</li>
+            <li>Issues <code>RS256</code> access tokens (<code>typ: at+jwt</code>) with discovery, <code>/jwks.json</code>, <code>/userinfo</code>, <code>/revoke</code>, and <code>/introspect</code>.</li>
+            <li>Encrypts signing keys at rest with AES-256-GCM, hashes passwords with Argon2id (<code>m=65536, t=3, p=2</code>), and locks accounts for 15 minutes after 10 failed logins.</li>
+            <li>Writes an append-only <code>audit_events</code> SHA-256 hash chain guarded by PostgreSQL triggers, verifiable with <code>keystonectl audit verify</code>.</li>
+          </ul>
+        </div>
+
+        <div class="part">
+          <div class="part-head">
+            <h3>Authz engine</h3>
+            <span class="part-ports">cmd/authz · :8081 / :9101</span>
+          </div>
+          <ul>
+            <li>YAML <code>version: 1</code> schemas supporting union (<code>+</code>), intersection (<code>&amp;</code>), exclusion (<code>-</code>), arrow (<code>-&gt;</code>), usersets, and wildcards.</li>
+            <li>Batch writes (<code>create</code>, <code>touch</code>, <code>delete</code>, preconditions), relationship reads, permission expansion, and batch checks up to 100 items.</li>
+            <li>Monotonic Zookie tokens (<code>v1.&lt;base64url&gt;</code>) for <code>at_least_as_fresh</code>, <code>fully_consistent</code>, and <code>minimize_latency</code> reads.</li>
+            <li>Optional Redis check cache with in-memory fallback, plus Go (<code>pkg/keystone</code>) and Java / Spring Boot client libraries.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band-alt" id="how-it-works" aria-labelledby="how-heading">
+    <div class="container">
+      <h2 class="section-heading" id="how-heading">How it works</h2>
+      <p class="section-lead">
+        Follow one request from an application to an RS256 access token to a
+        scoped permission check against the relationship graph.
+      </p>
+
+      <div class="flow-frame">
+        <!-- Desktop horizontal sequence SVG -->
+        <svg class="flow-svg flow-svg-desktop" viewBox="0 0 1060 448" role="img" aria-labelledby="flow-d-title flow-d-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="flow-d-title">Request flow from app to token to permission check</title>
+          <desc id="flow-d-desc">Step 1: the app calls POST /token on authserver, which reads its encrypted RSA key from PostgreSQL keystone_auth. Step 2: authserver returns an RS256 JWT with typ at+jwt and audience keystone-authz. Step 3: the app sends POST /v1/check with the Bearer token to authz. Step 4: authz fetches public keys from authserver /jwks.json (cached 5 minutes) and evaluates the graph against PostgreSQL keystone_authz or optional Redis. Step 5: authz returns allowed true with the checked_at Zookie token.</desc>
+
+          <defs>
+            <marker id="fa-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0 1L10 5L0 9z" fill="#f2b134"/>
+            </marker>
+            <marker id="fa-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+              <path d="M0 1L10 5L0 9z" fill="#10221f"/>
+            </marker>
+            <marker id="fa-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1L10 5L0 9z" fill="#5b726c"/>
+            </marker>
+          </defs>
+
+          <!-- Lifelines -->
+          <line x1="125" y1="84" x2="125" y2="424" class="f-lifeline"/>
+          <line x1="395" y1="84" x2="395" y2="424" class="f-lifeline"/>
+          <line x1="675" y1="84" x2="675" y2="424" class="f-lifeline"/>
+          <line x1="940" y1="84" x2="940" y2="424" class="f-lifeline"/>
+
+          <!-- Actor boxes -->
+          <rect x="28" y="20" width="194" height="64" rx="5" class="f-actor-box"/>
+          <text x="125" y="48" text-anchor="middle" class="f-actor-title">Your app / API</text>
+          <text x="125" y="67" text-anchor="middle" class="f-actor-sub">SPA · CLI · Go · Java</text>
+
+          <rect x="298" y="20" width="194" height="64" rx="5" class="f-actor-box"/>
+          <text x="395" y="48" text-anchor="middle" class="f-actor-title">authserver</text>
+          <text x="395" y="67" text-anchor="middle" class="f-actor-sub">:8080 · /token, /jwks.json</text>
+
+          <rect x="578" y="20" width="194" height="64" rx="5" class="f-actor-box"/>
+          <text x="675" y="48" text-anchor="middle" class="f-actor-title">authz</text>
+          <text x="675" y="67" text-anchor="middle" class="f-actor-sub">:8081 · /v1/check</text>
+
+          <rect x="842" y="20" width="196" height="64" rx="5" class="f-actor-box-light"/>
+          <text x="940" y="48" text-anchor="middle" class="f-actor-title-dark">PostgreSQL / Redis</text>
+          <text x="940" y="67" text-anchor="middle" class="f-actor-sub-dark">auth · authz · cache</text>
+
+          <!-- Step 1: App -> authserver -->
+          <rect x="148" y="102" width="228" height="22" class="f-step-bg"/>
+          <circle cx="159" cy="113" r="10" class="f-num-bg"/>
+          <text x="159" y="117" text-anchor="middle" class="f-num">1</text>
+          <text x="176" y="117" class="f-label">POST /token (PKCE / secret)</text>
+          <line x1="125" y1="130" x2="391" y2="130" class="f-msg-amber" marker-end="url(#fa-amber)"/>
+
+          <!-- Internal DB lookup for signing key -->
+          <rect x="502" y="150" width="330" height="19" class="f-step-bg"/>
+          <text x="667" y="164" text-anchor="middle" class="f-label-muted">Load AES-256-GCM RSA signing key (keystone_auth)</text>
+          <line x1="395" y1="173" x2="936" y2="173" class="f-msg-muted" marker-end="url(#fa-muted)"/>
+
+          <!-- Step 2: authserver -> App -->
+          <rect x="142" y="196" width="234" height="22" class="f-step-bg"/>
+          <circle cx="153" cy="207" r="10" class="f-num-bg-dark"/>
+          <text x="153" y="211" text-anchor="middle" class="f-num-light">2</text>
+          <text x="170" y="211" class="f-label">RS256 JWT (typ: at+jwt)</text>
+          <line x1="395" y1="224" x2="129" y2="224" class="f-msg-dark-dash" marker-end="url(#fa-dark)"/>
+
+          <!-- Step 3: App -> authz -->
+          <rect x="218" y="248" width="356" height="22" class="f-step-bg"/>
+          <circle cx="229" cy="259" r="10" class="f-num-bg"/>
+          <text x="229" y="263" text-anchor="middle" class="f-num">3</text>
+          <text x="246" y="263" class="f-label">POST /v1/check · Authorization: Bearer &lt;jwt&gt;</text>
+          <line x1="125" y1="276" x2="671" y2="276" class="f-msg-amber" marker-end="url(#fa-amber)"/>
+
+          <!-- Step 4: authz -> authserver /jwks.json -->
+          <rect x="415" y="298" width="242" height="22" class="f-step-bg"/>
+          <circle cx="426" cy="309" r="10" class="f-num-bg-dark"/>
+          <text x="426" y="313" text-anchor="middle" class="f-num-light">4</text>
+          <text x="443" y="313" class="f-label">GET /jwks.json (cached 5 min)</text>
+          <line x1="675" y1="326" x2="399" y2="326" class="f-msg-dark" marker-end="url(#fa-dark)"/>
+
+          <!-- Graph lookup -->
+          <rect x="692" y="346" width="232" height="19" class="f-step-bg"/>
+          <text x="808" y="360" text-anchor="middle" class="f-label-muted">Eval graph at Zookie (authz / Redis)</text>
+          <line x1="675" y1="368" x2="936" y2="368" class="f-msg-muted" marker-end="url(#fa-muted)"/>
+
+          <!-- Step 5: authz -> App -->
+          <rect x="190" y="390" width="418" height="22" class="f-step-bg"/>
+          <circle cx="201" cy="401" r="10" class="f-num-bg"/>
+          <text x="201" y="405" text-anchor="middle" class="f-num">5</text>
+          <text x="218" y="405" class="f-label">200 OK · {"allowed": true, "checked_at": "v1..."}</text>
+          <line x1="675" y1="418" x2="129" y2="418" class="f-msg-dark-dash" marker-end="url(#fa-dark)"/>
+        </svg>
+
+        <!-- Mobile vertical flow SVG -->
+        <svg class="flow-svg flow-svg-mobile" viewBox="0 0 340 508" role="img" aria-labelledby="flow-m-title flow-m-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="flow-m-title">Request flow from app to token to permission check</title>
+          <desc id="flow-m-desc">Five vertical steps: app requests a token from authserver, authserver returns an RS256 JWT, app calls authz POST /v1/check with the Bearer token, authz verifies via /jwks.json and reads keystone_authz or Redis, and authz returns allowed true with checked_at Zookie.</desc>
+
+          <defs>
+            <marker id="fm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0 1L10 5L0 9z" fill="#10221f"/>
+            </marker>
+          </defs>
+
+          <!-- Step 1 -->
+          <rect x="12" y="12" width="316" height="72" rx="5" fill="#10221f"/>
+          <circle cx="34" cy="36" r="11" fill="#f2b134"/>
+          <text x="34" y="40" text-anchor="middle" class="f-num">1</text>
+          <text x="54" y="40" class="f-actor-title">App -&gt; authserver (:8080)</text>
+          <text x="54" y="61" class="f-actor-sub">POST /token (PKCE S256 / secret)</text>
+          <line x1="170" y1="84" x2="170" y2="108" stroke="#10221f" stroke-width="1.8" marker-end="url(#fm-arrow)"/>
+
+          <!-- Step 2 -->
+          <rect x="12" y="110" width="316" height="76" rx="5" fill="#f4f7f5" stroke="#b9c7c2" stroke-width="1.4"/>
+          <circle cx="34" cy="134" r="11" fill="#10221f"/>
+          <text x="34" y="138" text-anchor="middle" class="f-num-light">2</text>
+          <text x="54" y="138" class="f-actor-title-dark">authserver -&gt; App</text>
+          <text x="54" y="158" class="f-actor-sub-dark">RS256 JWT (typ: at+jwt)</text>
+          <text x="54" y="174" class="f-actor-sub-dark">aud: keystone-authz</text>
+          <line x1="170" y1="186" x2="170" y2="210" stroke="#10221f" stroke-width="1.8" marker-end="url(#fm-arrow)"/>
+
+          <!-- Step 3 -->
+          <rect x="12" y="212" width="316" height="72" rx="5" fill="#10221f"/>
+          <circle cx="34" cy="236" r="11" fill="#f2b134"/>
+          <text x="34" y="240" text-anchor="middle" class="f-num">3</text>
+          <text x="54" y="240" class="f-actor-title">App -&gt; authz (:8081)</text>
+          <text x="54" y="261" class="f-actor-sub">POST /v1/check · Bearer &lt;jwt&gt;</text>
+          <line x1="170" y1="284" x2="170" y2="308" stroke="#10221f" stroke-width="1.8" marker-end="url(#fm-arrow)"/>
+
+          <!-- Step 4 -->
+          <rect x="12" y="310" width="316" height="78" rx="5" fill="#f4f7f5" stroke="#b9c7c2" stroke-width="1.4"/>
+          <circle cx="34" cy="334" r="11" fill="#10221f"/>
+          <text x="34" y="338" text-anchor="middle" class="f-num-light">4</text>
+          <text x="54" y="338" class="f-actor-title-dark">authz verifies &amp; evaluates</text>
+          <text x="54" y="358" class="f-actor-sub-dark">GET /jwks.json (cached 5 min)</text>
+          <text x="54" y="374" class="f-actor-sub-dark">keystone_authz DB / optional Redis</text>
+          <line x1="170" y1="388" x2="170" y2="412" stroke="#10221f" stroke-width="1.8" marker-end="url(#fm-arrow)"/>
+
+          <!-- Step 5 -->
+          <rect x="12" y="414" width="316" height="78" rx="5" fill="#10221f"/>
+          <circle cx="34" cy="438" r="11" fill="#f2b134"/>
+          <text x="34" y="442" text-anchor="middle" class="f-num">5</text>
+          <text x="54" y="442" class="f-actor-title">authz -&gt; App</text>
+          <text x="54" y="462" class="f-actor-sub">200 OK · {"allowed": true,</text>
+          <text x="54" y="478" class="f-actor-sub">"checked_at": "v1..."}</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="band-white" id="quick-start" aria-labelledby="quick-start-heading">
+    <div class="container quickstart-grid">
+      <div>
+        <h2 class="section-heading" id="quick-start-heading">Quick start</h2>
+        <p class="section-lead">
+          Start PostgreSQL, <code>authserver</code>, and <code>authz</code>
+          locally with Docker Compose, then check both readiness endpoints.
+        </p>
+        <p class="status-line">
+          <strong>Status:</strong> portfolio project, not audited —
+          <a href="https://github.com/raviteja-core/Keystone#readme">read the README for walkthroughs, SDKs, and current limitations</a>.
+        </p>
+      </div>
+
+      <div class="code-card">
+        <div class="code-card-bar">
+          <span class="code-lang">bash</span>
+          <button type="button" class="copy-btn" id="copy-quickstart">Copy</button>
+        </div>
+        <pre><code id="quickstart-code">git clone https://github.com/raviteja-core/Keystone.git
+cd Keystone
+cp .env.example .env
+make dev-secrets
+docker compose up -d --build
+curl -i http://localhost:9100/readyz
+curl -i http://localhost:9101/readyz</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer-band" id="demo">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="brand" href="#top">
+            <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+              <path d="M2.5 3.5h19l-4.2 17H6.7L2.5 3.5z" fill="#f2b134"/>
+              <path d="M8.8 9.2h6.4l-1.3 6.2h-3.8L8.8 9.2z" fill="#10221f"/>
+            </svg>
+            <span>Keystone</span>
+          </a>
+          <ul class="footer-demo-links">
+            <li>
+              Auth server:
+              <a href="https://keystone-auth.lemonbush-39dd2ad6.centralindia.azurecontainerapps.io">https://keystone-auth.lemonbush-39dd2ad6.centralindia.azurecontainerapps.io</a>
+            </li>
+            <li>
+              Authz engine:
+              <a href="https://keystone-authz.lemonbush-39dd2ad6.centralindia.azurecontainerapps.io">https://keystone-authz.lemonbush-39dd2ad6.centralindia.azurecontainerapps.io</a>
+            </li>
+          </ul>
+          <p class="footer-demo-note">
+            Live demo URLs are API endpoints only and hold demo data only. Both
+            services and the database scale to zero when idle, so the first
+            request may be slow.
+          </p>
+        </div>
+
+        <div>
+          <h2 class="footer-heading">Docs</h2>
+          <ul class="footer-list">
+            <li><a href="https://github.com/raviteja-core/Keystone#readme">README</a></li>
+            <li><a href="https://github.com/raviteja-core/Keystone/blob/main/api/openapi/authserver.yaml">Auth OpenAPI spec</a></li>
+            <li><a href="https://github.com/raviteja-core/Keystone/blob/main/api/openapi/authz.yaml">Authz OpenAPI spec</a></li>
+            <li><a href="https://github.com/raviteja-core/Keystone/tree/main/examples">Examples</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h2 class="footer-heading">Project</h2>
+          <ul class="footer-list">
+            <li><a href="https://github.com/raviteja-core/Keystone">GitHub repository</a></li>
+            <li><a href="https://github.com/raviteja-core/Keystone/blob/main/SECURITY.md">Security policy</a></li>
+            <li><a href="https://github.com/raviteja-core/Keystone/blob/main/LICENSE">Apache 2.0 License</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Keystone · Apache License 2.0</span>
+        <span>Fonts: Space Grotesk, IBM Plex Sans, JetBrains Mono (SIL OFL 1.1)</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -54,6 +54,8 @@ services:
     environment:
       KEYSTONE_ENV: ${KEYSTONE_ENV:-dev}
       KEYSTONE_ISSUER: ${KEYSTONE_ISSUER:-http://localhost:8080}
+      KEYSTONE_AUTH_ISSUER: ${KEYSTONE_ISSUER:-http://localhost:8080}
+      KEYSTONE_AUTH_JWKS_URL: http://authserver:8080/jwks.json
       KEYSTONE_HTTP_ADDR: ":8081"
       KEYSTONE_ADMIN_ADDR: ":9101"
       KEYSTONE_DB_URL: ${KEYSTONE_AUTHZ_DB_URL:-postgres://keystone_authz_app:authz_dev_password@postgres:5432/keystone_authz?sslmode=disable}
