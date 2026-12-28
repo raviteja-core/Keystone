@@ -3,6 +3,8 @@ package schema_test
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -434,5 +436,36 @@ types:
 	}
 	if len(s.Types["doc"].Permissions) != 4 {
 		t.Errorf("expected 4 permissions, got %d", len(s.Types["doc"].Permissions))
+	}
+}
+
+func TestSchema_ReadmeExampleParses(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "README.md"))
+	if err != nil {
+		t.Fatalf("failed to read README.md: %v", err)
+	}
+	const startMarker = "cat << 'EOF' > schema.yaml\n"
+	const endMarker = "\nEOF"
+	content := string(data)
+	start := strings.Index(content, startMarker)
+	if start == -1 {
+		t.Fatal("could not find schema.yaml heredoc in README.md")
+	}
+	rest := content[start+len(startMarker):]
+	end := strings.Index(rest, endMarker)
+	if end == -1 {
+		t.Fatal("could not find closing EOF for schema.yaml heredoc in README.md")
+	}
+	snippet := rest[:end]
+
+	parsed, err := schema.ParseAndValidate(snippet)
+	if err != nil {
+		t.Fatalf("README.md schema.yaml example failed to parse: %v\n---\n%s", err, snippet)
+	}
+	if parsed.Version != 1 {
+		t.Errorf("expected version 1, got %d", parsed.Version)
+	}
+	if _, ok := parsed.Types["document"]; !ok {
+		t.Errorf("expected 'document' type in parsed README schema")
 	}
 }

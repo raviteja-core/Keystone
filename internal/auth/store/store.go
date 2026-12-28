@@ -274,6 +274,48 @@ func (s *Store) ResetFailedLogin(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
+// RecordFailedLogin atomically increments failed_login_count and locks the account
+// for lockDuration once consecutive failures reach maxAttempts. If a previous lock
+// has expired, counting restarts from zero (so this failure becomes count 1).
+// If the account is currently locked, the count and lock expiration are left unchanged.
+func (s *Store) RecordFailedLogin(ctx context.Context, id uuid.UUID, maxAttempts int, lockDuration time.Duration) (int, *time.Time, error) {
+	if maxAttempts < 1 {
+		return 0, nil, errors.New("maxAttempts must be >= 1")
+	}
+	if lockDuration <= 0 {
+		return 0, nil, errors.New("lockDuration must be > 0")
+	}
+
+	query := `
+		UPDATE users
+		SET failed_login_count = CASE
+		        WHEN locked_until IS NOT NULL AND locked_until > now() THEN failed_login_count
+		        WHEN locked_until IS NOT NULL AND locked_until <= now() THEN 1
+		        ELSE failed_login_count + 1
+		    END,
+		    locked_until = CASE
+		        WHEN locked_until IS NOT NULL AND locked_until > now() THEN locked_until
+		        WHEN locked_until IS NOT NULL AND locked_until <= now() THEN
+		            CASE WHEN $1 <= 1 THEN now() + ($2 * interval '1 millisecond') ELSE NULL END
+		        WHEN failed_login_count + 1 >= $1 THEN now() + ($2 * interval '1 millisecond')
+		        ELSE NULL
+		    END,
+		    updated_at = now()
+		WHERE id = $3
+		RETURNING failed_login_count, locked_until
+	`
+	var count int
+	var lockedUntil *time.Time
+	err := s.pool.QueryRow(ctx, query, maxAttempts, lockDuration.Milliseconds(), id).Scan(&count, &lockedUntil)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, nil, ErrNotFound
+		}
+		return 0, nil, fmt.Errorf("failed to record failed login: %w", err)
+	}
+	return count, lockedUntil, nil
+}
+
 // ListUsers returns paginated users and the total count.
 func (s *Store) ListUsers(ctx context.Context, offset, limit int) ([]*User, int, error) {
 	if limit <= 0 {

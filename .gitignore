@@ -24,6 +24,7 @@ target/
 
 # Environment files and secrets
 .env
+.azure-secrets
 *.pem
 *.key
 *.p12

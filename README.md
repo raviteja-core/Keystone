@@ -13,6 +13,17 @@ Keystone is a self-hosted, high-assurance **Identity & Relationship-Based Access
 
 ---
 
+## Live Demo
+
+- **Auth Server:** https://keystone-auth.lemonbush-39dd2ad6.centralindia.azurecontainerapps.io
+  - OIDC Discovery: `/.well-known/openid-configuration`
+  - JWKS: `/jwks.json`
+- **Authz Engine:** https://keystone-authz.lemonbush-39dd2ad6.centralindia.azurecontainerapps.io
+
+> **Note:** This deployment contains **demo data only** — do not store real credentials or production data. Both services scale to zero when idle (along with the database), so the first request after inactivity may be slow.
+
+---
+
 ## 1. System Architecture
 
 Keystone decouples authentication and authorization into two specialized Go services backed by PostgreSQL, coupled with first-class SDKs for Go and Java / Spring Boot:
@@ -195,16 +206,21 @@ curl -s -X POST http://localhost:8080/scim/v2/Users \
 #### 1. Push Zanzibar Schema
 ```bash
 cat << 'EOF' > schema.yaml
-schema:
+version: 1
+types:
+  user: {}
+  group:
+    relations:
+      member: [user, "group#member"]
   document:
     relations:
       owner: [user]
       editor: [user, "group#member"]
-      viewer: [user, "*"]
+      viewer: [user, "user:*"]
     permissions:
-      view: viewer + edit
-      edit: editor + owner
-      delete: owner
+      view: "viewer + edit"
+      edit: "editor + owner"
+      delete: "owner"
 EOF
 
 go run ./cmd/keystonectl schema push \

@@ -31,7 +31,7 @@ func NewServerMux(pool *pgxpool.Pool, s *store.Store, eng *engine.Engine, auth *
 	mux := http.NewServeMux()
 
 	// Root info endpoint
-	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			"service": "keystone-authz",

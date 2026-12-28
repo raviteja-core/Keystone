@@ -408,3 +408,160 @@ func TestUI_ConsentFlow(t *testing.T) {
 		t.Errorf("expected consented scope 'openid profile', got %q", cRecord.Scope)
 	}
 }
+
+func TestUI_LoginLockoutExpiryAndReset(t *testing.T) {
+	handler, sm, s := setupUIHandler(t)
+	ctx := context.Background()
+
+	hasher, err := password.NewHasher(password.Config{
+		MemoryKiB:     65536,
+		Iterations:    3,
+		Parallelism:   2,
+		MaxConcurrent: 4,
+	})
+	if err != nil {
+		t.Fatalf("failed to create hasher: %v", err)
+	}
+
+	plainPass := "CorrectHorseBattery123!"
+	passHash, err := hasher.Hash(plainPass)
+	if err != nil {
+		t.Fatalf("failed to hash password: %v", err)
+	}
+
+	uid, err := ids.NewUUIDv7()
+	if err != nil {
+		t.Fatalf("failed to generate uuid: %v", err)
+	}
+	user := &store.User{
+		ID:            uid,
+		Email:         "lockout_" + uid.String() + "@example.com",
+		PasswordHash:  passHash,
+		Status:        "active",
+		EmailVerified: true,
+	}
+	if err := s.CreateUser(ctx, user); err != nil {
+		t.Fatalf("failed to create user: %v", err)
+	}
+
+	csrfToken := "test-csrf-locked-account"
+	doLogin := func(pw string) *http.Response {
+		form := url.Values{
+			"email":      {user.Email},
+			"password":   {pw},
+			"csrf_token": {csrfToken},
+			"return_to":  {"/"},
+		}
+		req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.AddCookie(&http.Cookie{Name: sm.CSRFCookieName(), Value: csrfToken})
+		w := httptest.NewRecorder()
+		handler.HandleLogin(w, req)
+		return w.Result()
+	}
+
+	hasSessionCookie := func(resp *http.Response) bool {
+		for _, c := range resp.Cookies() {
+			if c.Name == sm.SessionCookieName() && c.Value != "" {
+				return true
+			}
+		}
+		return false
+	}
+
+	// 1. First 9 real failed POST /login calls increment count without locking
+	for i := 1; i <= 9; i++ {
+		resp := doLogin("WrongPassword!123")
+		if resp.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: expected 401, got %d", i, resp.StatusCode)
+		}
+		if hasSessionCookie(resp) {
+			t.Fatalf("attempt %d: must not issue session cookie", i)
+		}
+	}
+	after9, err := s.GetUserByID(ctx, user.ID)
+	if err != nil {
+		t.Fatalf("failed to fetch user after 9 failures: %v", err)
+	}
+	if after9.FailedLoginCount != 9 {
+		t.Fatalf("after 9 failures: expected failed_login_count=9, got %d", after9.FailedLoginCount)
+	}
+	if after9.LockedUntil != nil {
+		t.Fatalf("after 9 failures: expected locked_until=nil, got %v", after9.LockedUntil)
+	}
+
+	// 2. 10th real failed POST /login atomically locks account for 15 minutes
+	beforeLock := time.Now()
+	resp10 := doLogin("WrongPassword!123")
+	if resp10.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("attempt 10: expected 401, got %d", resp10.StatusCode)
+	}
+	after10, err := s.GetUserByID(ctx, user.ID)
+	if err != nil {
+		t.Fatalf("failed to fetch user after 10 failures: %v", err)
+	}
+	if after10.FailedLoginCount != 10 {
+		t.Fatalf("after 10 failures: expected failed_login_count=10, got %d", after10.FailedLoginCount)
+	}
+	if after10.LockedUntil == nil {
+		t.Fatalf("after 10 failures: expected locked_until to be set")
+	}
+	lockDelta := after10.LockedUntil.Sub(beforeLock)
+	if lockDelta < 14*time.Minute || lockDelta > 16*time.Minute {
+		t.Fatalf("expected locked_until ~15m in future, got %v", lockDelta)
+	}
+
+	// 3. Correct password while locked -> 401 generic error, no session cookie
+	respLocked := doLogin(plainPass)
+	if respLocked.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for locked account with correct password, got %d", respLocked.StatusCode)
+	}
+	bodyLocked, _ := io.ReadAll(respLocked.Body)
+	if !strings.Contains(string(bodyLocked), "Invalid email or password") {
+		t.Errorf("expected generic error message for locked account, got: %s", string(bodyLocked))
+	}
+	if hasSessionCookie(respLocked) {
+		t.Fatalf("locked account must not receive a session cookie")
+	}
+
+	// 4. Expire lock -> next wrong password restarts count at 1 and clears locked_until
+	if _, err := s.Pool().Exec(ctx, "UPDATE users SET locked_until = now() - interval '1 minute' WHERE id = $1", user.ID); err != nil {
+		t.Fatalf("failed to expire lock: %v", err)
+	}
+	respAfterExpiryFail := doLogin("WrongPassword!123")
+	if respAfterExpiryFail.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401 for wrong password after lock expiry, got %d", respAfterExpiryFail.StatusCode)
+	}
+	afterExpiryFail, err := s.GetUserByID(ctx, user.ID)
+	if err != nil {
+		t.Fatalf("failed to fetch user after post-expiry failure: %v", err)
+	}
+	if afterExpiryFail.FailedLoginCount != 1 {
+		t.Fatalf("after lock expiry + 1 failure: expected failed_login_count=1, got %d", afterExpiryFail.FailedLoginCount)
+	}
+	if afterExpiryFail.LockedUntil != nil {
+		t.Fatalf("after lock expiry + 1 failure: expected locked_until=nil, got %v", afterExpiryFail.LockedUntil)
+	}
+
+	// 5. Successful login right after an expired lock resets failed_login_count=0 and locked_until=NULL
+	if _, err := s.Pool().Exec(ctx, "UPDATE users SET failed_login_count = 10, locked_until = now() - interval '1 minute' WHERE id = $1", user.ID); err != nil {
+		t.Fatalf("failed to set expired lock: %v", err)
+	}
+	respSuccess := doLogin(plainPass)
+	if respSuccess.StatusCode != http.StatusFound {
+		t.Fatalf("expected 302 on login after lock expiry, got %d", respSuccess.StatusCode)
+	}
+	if !hasSessionCookie(respSuccess) {
+		t.Fatalf("expected session cookie on successful login after lock expiry")
+	}
+	afterSuccess, err := s.GetUserByID(ctx, user.ID)
+	if err != nil {
+		t.Fatalf("failed to fetch user after successful login: %v", err)
+	}
+	if afterSuccess.FailedLoginCount != 0 {
+		t.Fatalf("after successful login: expected failed_login_count=0, got %d", afterSuccess.FailedLoginCount)
+	}
+	if afterSuccess.LockedUntil != nil {
+		t.Fatalf("after successful login: expected locked_until=nil, got %v", afterSuccess.LockedUntil)
+	}
+}

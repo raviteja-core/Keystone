@@ -129,7 +129,7 @@ func main() {
 
 	// Public HTTP router
 	publicMux := http.NewServeMux()
-	publicMux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+	publicMux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			"service": "keystone-authserver",
@@ -174,16 +174,18 @@ func main() {
 	publicMux.Handle("GET /userinfo", userinfoHandler)
 	publicMux.Handle("POST /userinfo", userinfoHandler)
 
-	// RFC 7643 & RFC 7644 SCIM 2.0 User Provisioning
-	scimHandler := scim.NewHandler(cfg.Issuer, authStore, logger)
-	scimHandler.RegisterRoutes(publicMux)
+	// RFC 7643 & RFC 7644 SCIM 2.0 User Provisioning (unauthenticated; disabled unless explicitly enabled)
+	if os.Getenv("KEYSTONE_ENABLE_SCIM") == "true" {
+		scimHandler := scim.NewHandler(cfg.Issuer, authStore, logger)
+		scimHandler.RegisterRoutes(publicMux)
+	}
 
 	// HTML UI endpoints
 	uiHandler := ui.NewHandler(authStore, sessMgr, hasher, auditWriter, logger)
 	publicMux.HandleFunc("GET /login", uiHandler.HandleLogin)
 	publicMux.Handle("POST /login", loginLimiter.Middleware(http.HandlerFunc(uiHandler.HandleLogin)))
 	publicMux.HandleFunc("GET /register", uiHandler.HandleRegister)
-	publicMux.HandleFunc("POST /register", uiHandler.HandleRegister)
+	publicMux.Handle("POST /register", loginLimiter.Middleware(http.HandlerFunc(uiHandler.HandleRegister)))
 	publicMux.HandleFunc("GET /consent", uiHandler.HandleConsent)
 	publicMux.HandleFunc("POST /consent", uiHandler.HandleConsent)
 

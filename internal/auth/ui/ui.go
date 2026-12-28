@@ -19,6 +19,13 @@ import (
 	"github.com/raviteja-core/keystone/internal/platform/ids"
 )
 
+const (
+	// MaxFailedLoginAttempts is the number of consecutive failed password attempts before lockout.
+	MaxFailedLoginAttempts = 10
+	// AccountLockoutDuration is how long an account stays locked after reaching MaxFailedLoginAttempts.
+	AccountLockoutDuration = 15 * time.Minute
+)
+
 // Security headers applied to all HTML UI responses
 func setUIHeaders(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -184,10 +191,9 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Verify password
-		valid, needsRehash, err := h.hasher.Verify(plainPassword, user.PasswordHash)
-		if err != nil || !valid {
-			_ = h.store.IncrementFailedLogin(r.Context(), user.ID, nil)
+		// Reject locked accounts with dummy hash check and generic error to avoid enumeration
+		if user.LockedUntil != nil && time.Now().Before(*user.LockedUntil) {
+			h.hasher.VerifyDummy(plainPassword)
 
 			if h.auditWriter != nil {
 				reqID := r.Header.Get("X-Request-ID")
@@ -203,8 +209,47 @@ func (h *Handler) HandleLogin(w http.ResponseWriter, r *http.Request) {
 					UserAgent: &ua,
 					RequestID: &reqID,
 					Metadata: map[string]any{
-						"email": email,
+						"email":  email,
+						"reason": "account_locked",
 					},
+				})
+			}
+
+			w.WriteHeader(http.StatusUnauthorized)
+			_ = loginTmpl.Execute(w, map[string]string{
+				"CSRFToken": csrfToken,
+				"ReturnTo":  returnTo,
+				"Email":     "",
+				"Error":     "Invalid email or password",
+			})
+			return
+		}
+
+		// Verify password
+		valid, needsRehash, err := h.hasher.Verify(plainPassword, user.PasswordHash)
+		if err != nil || !valid {
+			_, lockedUntil, recErr := h.store.RecordFailedLogin(r.Context(), user.ID, MaxFailedLoginAttempts, AccountLockoutDuration)
+
+			if h.auditWriter != nil {
+				reqID := r.Header.Get("X-Request-ID")
+				ip := r.RemoteAddr
+				ua := r.UserAgent()
+				uidStr := user.ID.String()
+				meta := map[string]any{
+					"email": email,
+				}
+				if recErr == nil && lockedUntil != nil {
+					meta["locked"] = true
+				}
+				_, _ = h.auditWriter.Record(r.Context(), audit.Event{
+					ActorType: "user",
+					ActorID:   &uidStr,
+					Action:    audit.ActionAuthLoginFailed,
+					Outcome:   audit.OutcomeFailure,
+					IP:        &ip,
+					UserAgent: &ua,
+					RequestID: &reqID,
+					Metadata:  meta,
 				})
 			}
 

@@ -130,7 +130,12 @@ func (l *Limiter) Middleware(next http.Handler) http.Handler {
 		ip := r.RemoteAddr
 		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 			parts := strings.Split(xff, ",")
-			ip = strings.TrimSpace(parts[0])
+			for i := len(parts) - 1; i >= 0; i-- {
+				if candidate := strings.TrimSpace(parts[i]); candidate != "" {
+					ip = candidate
+					break
+				}
+			}
 		}
 		if host, _, err := net.SplitHostPort(ip); err == nil {
 			ip = host
